@@ -322,9 +322,18 @@ UdpProtocol::SendMsg(std::unique_ptr<UdpMsg>&& msg)
    msg->hdr.magic = _magic_number;
    msg->hdr.sequence_number = _next_send_seq++;
    msg->hdr.mac = 0;
+#ifdef __amigaos4__
+   /* OpenSWOS: the packet goes out in the PC's byte order (UdpMsg::Serialize), checksummed as sent. */
+   std::vector<uint8> wire(MAX_UDP_PACKET_SIZE);
+   int n = msg->Serialize(wire.data());
+   wire.resize(n);
+   UdpMsg::PutU32(wire.data() + 5, _udp->PacketMac(wire.data(), n));
+   _send_queue.push(QueueEntry(Platform::GetCurrentTimeMS(), _peer_addr, std::move(wire)));
+#else
    msg->hdr.mac = _udp->PacketMac((const uint8 *)msg.get(), msg->PacketSize());
 
    _send_queue.push(QueueEntry(Platform::GetCurrentTimeMS(), _peer_addr, std::move(msg)));
+#endif
    PumpSendQueue();
 }
 
@@ -359,6 +368,7 @@ UdpProtocol::OnMsg(UdpMsg *msg, int len)
    /* OpenSWOS: before anything reads a field, the packet has to be the size its
     * header claims and carry our checksum (Udp::PacketMac). What fails is dropped
     * as if it never arrived; GGPO resends anything unacknowledged. */
+#ifndef __amigaos4__
    if (!msg->SizeIsValid(len)) {
       Log("dropping a packet of the wrong size (%d bytes).\n", len);
       return;
@@ -373,6 +383,7 @@ UdpProtocol::OnMsg(UdpMsg *msg, int len)
          return;
       }
    }
+#endif /* the OS4 build checked them on the bytes as they came: Udp::OnLoopPoll */
 
    // filter out messages that don't match what we expect
    uint16 seq = msg->hdr.sequence_number;
@@ -856,7 +867,11 @@ UdpProtocol::PumpSendQueue()
 
       // If send fails, don't pop the message, try to send it next time, and report an error
       // repeated failure to send will result in disconnected
+#ifdef __amigaos4__
+      if (!_udp->SendTo((char*)entry.wire.data(), (int)entry.wire.size(), 0,
+#else
       if (!_udp->SendTo((char*)entry.msg.get(), entry.msg->PacketSize(), 0,
+#endif
           (struct sockaddr*)&entry.dest_addr, sizeof entry.dest_addr, errorCode))
       {
           Event e(Event::Type::NetworkError);

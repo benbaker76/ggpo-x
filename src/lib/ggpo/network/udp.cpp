@@ -84,6 +84,19 @@ void Udp::SetPacketKey(const uint8 key[16])
    _key1 = read_le64(key + 8);
 }
 
+#ifdef __amigaos4__
+bool Udp::PacketOk(uint8 *buf, int len) const
+{
+   if (len < 9)
+      return false;
+   uint32 mac = UdpMsg::GetU32(buf + 5);
+   UdpMsg::PutU32(buf + 5, 0);
+   uint32 expected = PacketMac(buf, len);
+   UdpMsg::PutU32(buf + 5, mac);
+   return mac == expected;
+}
+#endif
+
 uint32 Udp::PacketMac(const uint8 *data, int len) const
 {
    uint64 v0 = 0x736f6d6570736575ULL ^ _key0;
@@ -206,8 +219,23 @@ Udp::OnLoopPoll()
       } else if (len > 0) {
          char src_ip[1024];
          Log("recvfrom returned (len:%d  from:%s:%d).\n", len, inet_ntop(AF_INET, (void*)&recv_addr.sin_addr, src_ip, ARRAY_SIZE(src_ip)), ntohs(recv_addr.sin_port) );
+#ifdef __amigaos4__
+         /* OpenSWOS: the checksum is over the bytes as they came; then the packet is read
+          * into this machine's layout. Anything else is dropped as if it never arrived. */
+         if (!PacketOk(recv_buf, len)) {
+            Log("dropping a packet that fails its checksum.\n");
+            continue;
+         }
+         UdpMsg msg(UdpMsg::Invalid);
+         if (!msg.Parse(recv_buf, len)) {
+            Log("dropping a packet of the wrong size (%d bytes).\n", len);
+            continue;
+         }
+         _callbacks->OnMsg(recv_addr, &msg, len);
+#else
          UdpMsg *msg = (UdpMsg *)recv_buf;
          _callbacks->OnMsg(recv_addr, msg, len);
+#endif
       } 
    }
    return true;

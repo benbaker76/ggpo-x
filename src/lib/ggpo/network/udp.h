@@ -62,6 +62,9 @@ public:
    void SetPacketKey(const uint8 key[16]);
    /* SipHash-2-4 of `len` bytes under that key, folded to 32 bits. */
    uint32 PacketMac(const uint8 *data, int len) const;
+#ifdef __amigaos4__
+   bool PacketOk(uint8 *buf, int len) const;   /* OpenSWOS: the checksum of a received packet, as it arrived */
+#endif
    
    bool SendTo(char *buffer, int len, int flags, struct sockaddr *dst, int destlen, int& errorCode);
 

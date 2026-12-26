@@ -109,6 +109,13 @@ returned 0 on its first call, so the first sync request was stamped 0 and
 packet was lost, both peers waited for each other forever. Windows' `timeGetTime` is
 never 0 at startup.
 
+- **Wire byte order (`__amigaos4__` only).** On the Amiga, packets are little-endian, the
+  byte order and bit layout the PC builds have always sent, so an Amiga build and a PC build
+  play each other. Other builds keep the upstream code.
+  `UdpMsg::Serialize` / `UdpMsg::Parse` write and read each field explicitly (the bitfields
+  by value), so a big-endian machine such as the Amiga sends the same bytes. The checksum is
+  checked on the bytes as they came, then the packet is parsed (`Udp::OnLoopPoll`).
+
 ## Keeping it
 
 **Merge** a newer upstream; do not rebase. OpenSWOS's history pins commits of this

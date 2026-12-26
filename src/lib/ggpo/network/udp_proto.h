@@ -9,6 +9,9 @@
 #define _UDP_PROTO_H_
 
 #include "poll.h"
+#ifdef __amigaos4__
+#include <vector>
+#endif
 #include "udp.h"
 #include "udp_msg.h"
 #include "game_input.h"
@@ -123,9 +126,15 @@ protected:
       int         queue_time;
       sockaddr_in dest_addr;
       std::unique_ptr<UdpMsg>      msg;
+#ifdef __amigaos4__
+      std::vector<uint8>           wire;      /* OpenSWOS: the packet as it is sent (UdpMsg::Serialize) */
+#endif
 
       QueueEntry() {}
       QueueEntry(int time, sockaddr_in &dst, std::unique_ptr<UdpMsg>&&  m) : queue_time(time), dest_addr(dst), msg(std::move(m)) { }
+#ifdef __amigaos4__
+      QueueEntry(int time, sockaddr_in &dst, std::vector<uint8>&& w) : queue_time(time), dest_addr(dst), wire(std::move(w)) { }
+#endif
    };
 
    void UpdateNetworkStats(void);

@@ -24,6 +24,16 @@ the seven commits between them changed, for a two-player session like OpenSWOS's
 - `9f59543` moves input delay out of the *VectorWar demo* only (it now simulates with
   no delay and draws an older frame). The library's `ggpo_set_frame_delay` is unchanged.
 
+## The `amiga-netplay` branch
+
+`openswos` plus what a 68k Amiga needs (OpenSWOS's `docs/AMIGA_NETPLAY.md`). Nothing changes on the
+wire or on the PC:
+
+- `GGPO_PORTABLE_WIRE` (on for any big-endian build) in place of the `__amigaos4__` tests: packets
+  go out in the PC's byte order.
+- `GGPO_NO_LOG` leaves the logging out; `GGPO_MAX_SPECTATORS` can be set by the build.
+- `GGPO_THROW`: a failed assertion in a build without exceptions.
+
 ## What is on it
 
 **Portability.** ggpo-x has only ever been built on Windows with MSVC: the Linux

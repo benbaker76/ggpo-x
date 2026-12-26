@@ -84,7 +84,7 @@ void Udp::SetPacketKey(const uint8 key[16])
    _key1 = read_le64(key + 8);
 }
 
-#ifdef __amigaos4__
+#if GGPO_PORTABLE_WIRE
 bool Udp::PacketOk(uint8 *buf, int len) const
 {
    if (len < 9)
@@ -217,9 +217,11 @@ Udp::OnLoopPoll()
          }
          break;
       } else if (len > 0) {
+#if !GGPO_NO_LOG
          char src_ip[1024];
          Log("recvfrom returned (len:%d  from:%s:%d).\n", len, inet_ntop(AF_INET, (void*)&recv_addr.sin_addr, src_ip, ARRAY_SIZE(src_ip)), ntohs(recv_addr.sin_port) );
-#ifdef __amigaos4__
+#endif
+#if GGPO_PORTABLE_WIRE
          /* OpenSWOS: the checksum is over the bytes as they came; then the packet is read
           * into this machine's layout. Anything else is dropped as if it never arrived. */
          if (!PacketOk(recv_buf, len)) {
@@ -245,6 +247,7 @@ Udp::OnLoopPoll()
 void
 Udp::Log(const char *fmt, ...)
 {
+#if !GGPO_NO_LOG
    char buf[1024];
    size_t offset;
    va_list args;
@@ -256,4 +259,5 @@ Udp::Log(const char *fmt, ...)
    buf[ARRAY_SIZE(buf)-1] = '\0';
    ::Log(buf);
    va_end(args);
+#endif
 }

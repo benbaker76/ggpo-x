@@ -69,9 +69,25 @@ extern "C" {
 #define GGPO_SEND_FRAME_ADVANTAGE 1
 #endif
 
+/* OpenSWOS: packets are the x86 layout on the wire. A big-endian machine cannot send its
+ * structs as they lie: it writes and reads each packet field by field (UdpMsg::Serialize). */
+#ifndef GGPO_PORTABLE_WIRE
+#  if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#    define GGPO_PORTABLE_WIRE 1
+#  else
+#    define GGPO_PORTABLE_WIRE 0
+#  endif
+#endif
+/* OpenSWOS: 1 leaves the logging out (its text is formatted before anything asks if it is on). */
+#ifndef GGPO_NO_LOG
+#  define GGPO_NO_LOG 0
+#endif
+
 #define GGPO_MAX_PLAYERS                  4
 //#define GGPO_MAX_PREDICTION_FRAMES        8
+#ifndef GGPO_MAX_SPECTATORS                /* OpenSWOS: a small machine builds with fewer */
 #define GGPO_MAX_SPECTATORS              32
+#endif
 
 #define GGPO_SPECTATOR_INPUT_INTERVAL     4
 

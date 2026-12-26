@@ -45,6 +45,7 @@ typedef int int32;
 #  error Unsupported platform
 #endif
 
+#include "ggponet.h"      /* GGPO_PORTABLE_WIRE, GGPO_NO_LOG */
 #include "log.h"
 
 

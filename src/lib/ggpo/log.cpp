@@ -7,6 +7,7 @@
 
 #include "types.h"
 
+#if !GGPO_NO_LOG
 static FILE *logfile = NULL;
 
 void LogFlush()
@@ -56,4 +57,4 @@ void Logv(FILE *fp, const char *fmt, va_list args)
    
    vsprintf_s(logbuf, ARRAY_SIZE(logbuf), fmt, args);
 }
-
+#endif

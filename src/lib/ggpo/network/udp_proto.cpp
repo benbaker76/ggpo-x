@@ -322,7 +322,7 @@ UdpProtocol::SendMsg(std::unique_ptr<UdpMsg>&& msg)
    msg->hdr.magic = _magic_number;
    msg->hdr.sequence_number = _next_send_seq++;
    msg->hdr.mac = 0;
-#ifdef __amigaos4__
+#if GGPO_PORTABLE_WIRE
    /* OpenSWOS: the packet goes out in the PC's byte order (UdpMsg::Serialize), checksummed as sent. */
    std::vector<uint8> wire(MAX_UDP_PACKET_SIZE);
    int n = msg->Serialize(wire.data());
@@ -368,7 +368,7 @@ UdpProtocol::OnMsg(UdpMsg *msg, int len)
    /* OpenSWOS: before anything reads a field, the packet has to be the size its
     * header claims and carry our checksum (Udp::PacketMac). What fails is dropped
     * as if it never arrived; GGPO resends anything unacknowledged. */
-#ifndef __amigaos4__
+#if !GGPO_PORTABLE_WIRE
    if (!msg->SizeIsValid(len)) {
       Log("dropping a packet of the wrong size (%d bytes).\n", len);
       return;
@@ -383,7 +383,7 @@ UdpProtocol::OnMsg(UdpMsg *msg, int len)
          return;
       }
    }
-#endif /* the OS4 build checked them on the bytes as they came: Udp::OnLoopPoll */
+#endif /* the portable build checked them on the bytes as they came: Udp::OnLoopPoll */
 
    // filter out messages that don't match what we expect
    uint16 seq = msg->hdr.sequence_number;
@@ -472,6 +472,7 @@ UdpProtocol::GetPeerConnectStatus(int id, int *frame)
 void
 UdpProtocol::Log(const char *fmt, ...)
 {
+#if !GGPO_NO_LOG
    char buf[1024];
    size_t offset;
    va_list args;
@@ -483,6 +484,7 @@ UdpProtocol::Log(const char *fmt, ...)
    buf[ARRAY_SIZE(buf)-1] = '\0';
    ::Log(buf);
    va_end(args);
+#endif
 }
 
 void
@@ -662,7 +664,9 @@ UdpProtocol::OnInput(UdpMsg *msg, int )
             /*
              * Move forward 1 frame in the stream.
              */
+#if !GGPO_NO_LOG
             char desc[1024];
+#endif
             ASSERT(currentFrame == _last_received_input.frame + 1);
             _last_received_input.frame = currentFrame;
             _last_received_input.checksum = msg->u.input.checksum16;
@@ -672,11 +676,15 @@ UdpProtocol::OnInput(UdpMsg *msg, int )
             UdpProtocol::Event evt(UdpProtocol::Event::Type::Input);
             evt.u.input.input = _last_received_input;
 
+#if !GGPO_NO_LOG
             _last_received_input.desc(desc, ARRAY_SIZE(desc));
+#endif
 
             _state.running.last_input_packet_recv_time = Platform::GetCurrentTimeMS();
 
+#if !GGPO_NO_LOG
             Log("Sending frame %d to emu queue %d, (%s).\n", _last_received_input.frame, _queue,desc);
+#endif
          
             QueueEvent(evt);
 
@@ -867,7 +875,7 @@ UdpProtocol::PumpSendQueue()
 
       // If send fails, don't pop the message, try to send it next time, and report an error
       // repeated failure to send will result in disconnected
-#ifdef __amigaos4__
+#if GGPO_PORTABLE_WIRE
       if (!_udp->SendTo((char*)entry.wire.data(), (int)entry.wire.size(), 0,
 #else
       if (!_udp->SendTo((char*)entry.msg.get(), entry.msg->PacketSize(), 0,

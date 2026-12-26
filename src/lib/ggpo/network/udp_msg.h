@@ -9,7 +9,7 @@
 #define _UDP_MSG_H
 
 #include "ggponet.h"      /* GGPO_PREDICTION_BALANCE */
-#ifdef __amigaos4__
+#if GGPO_PORTABLE_WIRE
 #include <string.h>
 #endif
 
@@ -144,7 +144,7 @@ public:
       return 0;
    }
 
-#ifdef __amigaos4__
+#if GGPO_PORTABLE_WIRE
    /* OpenSWOS: the packet on the wire is LITTLE-endian, the byte order the PC builds have always
     * sent (so an Amiga build and an older PC build agree), and the bitfields are written by
     * their values, which is how GCC on x86 lays them out.
@@ -273,7 +273,7 @@ public:
       return false;
    }
 
-#endif /* __amigaos4__ */
+#endif /* GGPO_PORTABLE_WIRE */
 
    UdpMsg(MsgType t) { hdr.type = (uint8)t; }
 };

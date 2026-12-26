@@ -8,6 +8,13 @@
 #include "p2p.h"
 #include <stdexcept>
 
+/* OpenSWOS: a build without exceptions stops as a failed ASSERT does. */
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+#  define GGPO_THROW(text) throw std::runtime_error(text)
+#else
+#  define GGPO_THROW(text) do { Platform::AssertFailed(text); exit(0); } while (0)
+#endif
+
 static const int RECOMMENDATION_INTERVAL           = 120;
 static const int DEFAULT_DISCONNECT_TIMEOUT        = 5000;
 static const int DEFAULT_DISCONNECT_NOTIFY_START   = 750;
@@ -502,14 +509,14 @@ Peer2PeerBackend::IncrementFrame(uint16_t checksum1)
             sprintf_s<256>(buf, "Changing frame %d in a rollback, but we've already sent frame %d\n", currentFrame, _confirmedCheckSumFrame);
 
             OutputDebugStringA(buf);
-            throw std::runtime_error(buf);
+            GGPO_THROW(buf);
         }
         if (diff >= (_sync.MaxPredictionFrames())) {
 
             sprintf_s<256>(buf, "diff is bigger than max prediction\n");
 
               OutputDebugStringA(buf);
-            throw std::runtime_error(buf);
+            GGPO_THROW(buf);
         }
     }
     else
